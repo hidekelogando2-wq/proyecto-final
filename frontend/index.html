@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PideTech | Tienda en línea</title>
+
+    <!-- Estilos principales -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- Barra de navegación -->
+    <header id="navbar" class="navbar"></header>
+
+    <main class="container" id="catalogo">
+
+        <!-- Sección principal -->
+        <section class="hero">
+            <div>
+                <span class="eyebrow">TECNOLOGÍA PARA TU DÍA A DÍA</span>
+
+                <h1>
+                    Encuentra lo que necesitas.
+                    <br>
+                    <span>Compra inteligente.</span>
+                </h1>
+
+                <p>
+                    Explora nuestro catálogo de tecnología,
+                    accesorios y equipos.
+                </p>
+            </div>
+
+            <div class="hero-orb">PT</div>
+        </section>
+
+        <!-- Encabezado del catálogo -->
+        <section class="section-head">
+            <div>
+                <h2>Catálogo de productos</h2>
+                <p>Busca y filtra nuestros productos disponibles.</p>
+            </div>
+        </section>
+
+        <!-- Buscador y filtro -->
+        <div class="filters">
+            <input
+                id="buscador"
+                type="search"
+                placeholder="Buscar por nombre..."
+            >
+
+            <select id="filtro-categoria">
+                <option value="">Todas las categorías</option>
+            </select>
+        </div>
+
+        <!-- Productos cargados desde el backend -->
+        <section id="grilla" class="product-grid"></section>
+
+    </main>
+
+    <footer>
+        © 2026 PideTech · Tecnología a tu alcance
+    </footer>
+
+    <!-- Scripts -->
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/carrito.js"></script>
+    <script src="js/catalogo.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Registro | PideTech</title>
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <header id="navbar" class="navbar"></header>
+
+    <main class="auth-wrap">
+
+        <form id="form-registro" class="auth-card">
+
+            <span class="eyebrow">CREA TU CUENTA</span>
+
+            <h1>Regístrate</h1>
+
+            <p>Únete a PideTech y empieza a comprar.</p>
+
+            <div id="error-form" class="form-error"></div>
+
+            <label>
+                Nombre completo
+                <input
+                    id="nombre"
+                    type="text"
+                    required
+                    minlength="2"
+                >
+            </label>
+
+            <label>
+                Correo electrónico
+                <input
+                    id="email"
+                    type="email"
+                    required
+                >
+            </label>
+
+            <label>
+                Contraseña
+                <input
+                    id="password"
+                    type="password"
+                    required
+                    minlength="6"
+                >
+            </label>
+
+            <label>
+                Confirmar contraseña
+                <input
+                    id="confirmar"
+                    type="password"
+                    required
+                >
+            </label>
+
+            <button class="btn btn-primary btn-block" type="submit">
+                Crear cuenta
+            </button>
+
+            <p class="auth-foot">
+                ¿Ya tienes cuenta?
+                <a href="login.html">Inicia sesión</a>
+            </p>
+
+        </form>
+
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/registro.js"></script>
+
+</body>
+</html>
