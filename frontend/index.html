@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PideTech - Catálogo</title>
+    <!-- Se carga el CSS de la página -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <!-- Contenedor principal de la página -->
+    <main class="contenedor">
+        <h1>Catálogo</h1>
+
+        <!-- Buscador por nombre y filtro por categoría -->
+        <div class="filtros">
+            <input type="search" id="buscador" placeholder="Buscar producto por nombre...">
+            <select id="filtro-categoria">
+                <option value="">Todas las categorías</option>
+            </select>
+        </div>
+
+       <!-- Contenedor para mostrar los productos del catálogo -->
+        <div class="grilla" id="grilla"></div>
+
+        <!-- Mensaje cuando no hay resultados o hay un error -->
+        <p class="vacio oculto" id="mensaje"></p>
+    </main>
+
+    <script src="js/config.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/ui.js"></script>
+    <script src="js/carrito.js"></script>
+    <script src="js/catalogo.js"></script>
+</body>
+</html>
