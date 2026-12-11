@@ -25,3 +25,7 @@ router.put('/:id', verificarToken, verificarAdmin, actualizarProducto);
 router.delete('/:id', verificarToken, verificarAdmin, eliminarProducto);
 
 module.exports = router;
+<<<<<<< HEAD
+=======
+
+>>>>>>> 961493d (Actualizacion del proyecto)
