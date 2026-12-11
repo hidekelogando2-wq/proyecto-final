@@ -1,353 +1,235 @@
-// ======================================================
-// PANEL DE ADMINISTRACIÓN
-// Pestaña 1: productos (crear, editar, eliminar con foto)
-// Pestaña 2: pedidos (ver y cambiar estado)
-// ======================================================
+document.addEventListener("DOMContentLoaded", () => {
+  const usuario = obtenerUsuario();
 
-// Solo el admin puede estar aquí. Si no lo es, proteger() lo redirige.
-const esAdmin = Auth.proteger('admin');
+  if (!obtenerToken() || usuario?.rol !== "admin") {
+    alert("No tienes permisos para acceder a esta página.");
+    window.location.href = "index.html";
+    return;
+  }
 
-// Elementos de la página
-const tabla = document.getElementById('tabla-productos');          // cuerpo de la tabla
-const modal = document.getElementById('modal-producto');           // ventana del formulario
-const form = document.getElementById('form-producto');             // el formulario
-const errorForm = document.getElementById('error-form');           // cuadro rojo de error
-const btnGuardar = document.getElementById('btn-guardar');         // botón "Guardar"
-const vistaPrevia = document.getElementById('vista-previa');       // mini foto del formulario
+  document.getElementById("productForm")
+    .addEventListener("submit", guardarProducto);
 
-let productos = [];        // lista de productos cargados
-let editandoId = null;     // id del producto que se edita (null = se está creando uno)
+  document.getElementById("cancelEditBtn")
+    .addEventListener("click", limpiarFormulario);
 
+  cargarProductosAdmin();
+  cargarPedidosAdmin();
+});
 
-/* ================== PESTAÑAS ================== */
+async function cargarProductosAdmin() {
+  const contenedor = document.getElementById("adminProducts");
 
-// Al hacer clic en una pestaña, mostramos su panel y escondemos el otro
-document.querySelectorAll('.pestana').forEach(boton => {
-    boton.addEventListener('click', () => {
-        // Quitamos la marca de "activa" a todas las pestañas
-        document.querySelectorAll('.pestana').forEach(b => b.classList.remove('activa'));
-        boton.classList.add('activa');                   // marcamos la pestaña pulsada
+  try {
+    const respuesta = await apiFetch("/productos");
+    const productos = Array.isArray(respuesta)
+      ? respuesta
+      : respuesta.productos || [];
 
-        // Mostramos solo el panel que corresponde
-        ['panel-productos', 'panel-pedidos'].forEach(idPanel => {
-            const esElElegido = idPanel === boton.dataset.panel;
-            document.getElementById(idPanel).classList.toggle('oculto', !esElElegido);
-        });
+    if (!productos.length) {
+      contenedor.innerHTML = '<p class="empty-state">No hay productos registrados.</p>';
+      return;
+    }
+
+    contenedor.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Precio</th>
+            <th>Stock</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${productos.map(producto => `
+            <tr>
+              <td>${escaparHTML(producto.nombre)}</td>
+              <td>${formatoPrecio(producto.precio)}</td>
+              <td>${Number(producto.stock || 0)}</td>
+              <td>
+                <button class="btn editar-producto"
+                  data-id="${escaparHTML(producto._id)}">Editar</button>
+                <button class="btn btn-danger eliminar-producto"
+                  data-id="${escaparHTML(producto._id)}">Eliminar</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    contenedor.querySelectorAll(".editar-producto").forEach(boton => {
+      boton.addEventListener("click", () => {
+        const producto = productos.find(p => p._id === boton.dataset.id);
+        editarProducto(producto);
+      });
     });
-});
 
+    contenedor.querySelectorAll(".eliminar-producto").forEach(boton => {
+      boton.addEventListener("click", () => {
+        eliminarProducto(boton.dataset.id);
+      });
+    });
 
-/* ================== LISTA DE PRODUCTOS ================== */
-
-// Pide los productos al backend y los dibuja
-async function cargarProductos() {
-    try {
-        productos = await api('/productos');             // pedimos la lista
-        pintarTabla();                                   // dibujamos la tabla
-        llenarCategorias();                              // sugerencias para el formulario
-    } catch (error) {
-        tabla.innerHTML = `<tr><td colspan="6" class="vacio">${esc(error.message)}</td></tr>`;
-    }
+  } catch (error) {
+    contenedor.innerHTML =
+      `<p class="message error">${escaparHTML(error.message)}</p>`;
+  }
 }
 
-// HTML de una fila de la tabla (un producto)
-function htmlFilaProducto(p) {
-    return `
-        <tr>
-            <td>${htmlImagen(p.imagen, p.nombre)}</td>
-            <td>${esc(p.nombre)}</td>
-            <td>${esc(p.categoria)}</td>
-            <td>${formatoPrecio(p.precio)}</td>
-            <td>${p.stock}</td>
-            <td>
-                <div class="acciones-fila">
-                    <button class="btn btn-secundario btn-chico btn-editar"
-                            data-id="${p._id}">Editar</button>
-                    <button class="btn btn-peligro btn-chico btn-eliminar"
-                            data-id="${p._id}">Eliminar</button>
-                </div>
-            </td>
-        </tr>`;
+async function guardarProducto(evento) {
+  evento.preventDefault();
+
+  const id = document.getElementById("productId").value;
+
+  const producto = {
+    nombre: document.getElementById("nombre").value.trim(),
+    categoria: document.getElementById("categoria").value.trim(),
+    precio: Number(document.getElementById("precio").value),
+    stock: Number(document.getElementById("stock").value),
+    imagen: document.getElementById("imagen").value.trim(),
+    descripcion: document.getElementById("descripcion").value.trim()
+  };
+
+  if (producto.precio < 0 || producto.stock < 0) {
+    mostrarMensajeAdmin("El precio y el stock no pueden ser negativos.", "error");
+    return;
+  }
+
+  try {
+    await apiFetch(id ? `/productos/${id}` : "/productos", {
+      method: id ? "PUT" : "POST",
+      body: JSON.stringify(producto)
+    });
+
+    mostrarMensajeAdmin(
+      id ? "Producto actualizado correctamente." : "Producto creado correctamente.",
+      "success"
+    );
+
+    limpiarFormulario();
+    cargarProductosAdmin();
+
+  } catch (error) {
+    mostrarMensajeAdmin(error.message, "error");
+  }
 }
 
-// Dibuja la tabla de productos
-function pintarTabla() {
-    // Si no hay productos, mostramos un aviso dentro de la tabla
-    if (productos.length === 0) {
-        tabla.innerHTML = '<tr><td colspan="6" class="vacio">No hay productos todavía.</td></tr>';
-        return;
-    }
-    tabla.innerHTML = productos.map(htmlFilaProducto).join('');
+function editarProducto(producto) {
+  if (!producto) return;
+
+  document.getElementById("productId").value = producto._id;
+  document.getElementById("nombre").value = producto.nombre || "";
+  document.getElementById("categoria").value = producto.categoria || "";
+  document.getElementById("precio").value = producto.precio || 0;
+  document.getElementById("stock").value = producto.stock || 0;
+  document.getElementById("imagen").value =
+    producto.imagen || producto.imagenUrl || "";
+  document.getElementById("descripcion").value = producto.descripcion || "";
+
+  document.getElementById("formTitle").textContent = "Editar producto";
+
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-// Llena las sugerencias de categoría del formulario
-function llenarCategorias() {
-    const categorias = [...new Set(productos.map(p => p.categoria))].sort();
-    document.getElementById('lista-categorias').innerHTML =
-        categorias.map(c => `<option value="${esc(c)}"></option>`).join('');
+async function eliminarProducto(id) {
+  if (!confirm("¿Estás seguro de eliminar este producto?")) return;
+
+  try {
+    await apiFetch(`/productos/${id}`, { method: "DELETE" });
+    mostrarMensajeAdmin("Producto eliminado correctamente.", "success");
+    cargarProductosAdmin();
+  } catch (error) {
+    mostrarMensajeAdmin(error.message, "error");
+  }
 }
 
-
-/* ================== FORMULARIO (CREAR / EDITAR) ================== */
-
-// Muestra la foto de vista previa (o la esconde si no hay)
-function mostrarPrevia(src) {
-    if (src) vistaPrevia.src = src;                      // ponemos la foto
-    vistaPrevia.classList.toggle('visible', !!src);      // la mostramos o escondemos
+function limpiarFormulario() {
+  document.getElementById("productForm").reset();
+  document.getElementById("productId").value = "";
+  document.getElementById("formTitle").textContent = "Agregar producto";
 }
 
-// Muestra un error dentro del formulario
-function mostrarError(texto) {
-    errorForm.textContent = texto;
-    errorForm.classList.add('visible');
+function mostrarMensajeAdmin(texto, tipo = "") {
+  const mensaje = document.getElementById("adminMessage");
+  mensaje.textContent = texto;
+  mensaje.className = `message ${tipo}`;
 }
 
-// Abre el formulario. Sin producto = crear. Con producto = editar.
-function abrirFormulario(producto = null) {
-    form.reset();                                        // limpia los campos
-    errorForm.classList.remove('visible');               // quita errores anteriores
-    editandoId = producto ? producto._id : null;         // recordamos qué se edita
-    document.getElementById('modal-titulo').textContent =
-        producto ? 'Editar producto' : 'Nuevo producto';
+async function cargarPedidosAdmin() {
+  const contenedor = document.getElementById("adminOrders");
 
-    if (producto) {
-        // Rellenamos los campos con los datos actuales
-        document.getElementById('nombre').value = producto.nombre;
-        document.getElementById('descripcion').value = producto.descripcion;
-        document.getElementById('precio').value = producto.precio;
-        document.getElementById('stock').value = producto.stock;
-        document.getElementById('categoria').value = producto.categoria;
+  try {
+    const respuesta = await apiFetch("/pedidos");
+    const pedidos = Array.isArray(respuesta)
+      ? respuesta
+      : respuesta.pedidos || [];
 
-        // Si la foto actual es una URL externa, la ponemos en su campo
-        if (/^https?:\/\//i.test(producto.imagen)) {
-            document.getElementById('url-imagen').value = producto.imagen;
-        }
-        mostrarPrevia(urlImagen(producto.imagen));       // mostramos la foto actual
-    } else {
-        mostrarPrevia(null);                             // al crear no hay foto todavía
+    if (!pedidos.length) {
+      contenedor.innerHTML = '<p class="empty-state">No hay pedidos registrados.</p>';
+      return;
     }
-    modal.showModal();                                   // abre la ventana
+
+    contenedor.innerHTML = `
+      <table>
+        <thead>
+          <tr>
+            <th>Pedido</th>
+            <th>Cliente</th>
+            <th>Total</th>
+            <th>Estado</th>
+            <th>Actualizar</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${pedidos.map(pedido => `
+            <tr>
+              <td>${escaparHTML(pedido._id)}</td>
+              <td>${escaparHTML(pedido.usuario?.nombre || pedido.usuario?.email || "Cliente")}</td>
+              <td>${formatoPrecio(pedido.total)}</td>
+              <td>${escaparHTML(pedido.estado || "pendiente")}</td>
+              <td>
+                <select class="estado-pedido" data-id="${escaparHTML(pedido._id)}">
+                  <option value="pendiente" ${pedido.estado === "pendiente" ? "selected" : ""}>Pendiente</option>
+                  <option value="enviado" ${pedido.estado === "enviado" ? "selected" : ""}>Enviado</option>
+                  <option value="entregado" ${pedido.estado === "entregado" ? "selected" : ""}>Entregado</option>
+                </select>
+                <button class="btn actualizar-estado"
+                  data-id="${escaparHTML(pedido._id)}">Guardar</button>
+              </td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    `;
+
+    contenedor.querySelectorAll(".actualizar-estado").forEach(boton => {
+      boton.addEventListener("click", () => {
+        const select = contenedor.querySelector(
+          `.estado-pedido[data-id="${boton.dataset.id}"]`
+        );
+        actualizarEstadoPedido(boton.dataset.id, select.value);
+      });
+    });
+
+  } catch (error) {
+    contenedor.innerHTML =
+      `<p class="message error">${escaparHTML(error.message)}</p>`;
+  }
 }
 
-// Botón "+ Nuevo producto"
-document.getElementById('btn-nuevo').addEventListener('click', () => abrirFormulario());
+async function actualizarEstadoPedido(id, estado) {
+  try {
+    await apiFetch(`/pedidos/${id}/estado`, {
+      method: "PUT",
+      body: JSON.stringify({ estado })
+    });
 
-// Botón "Cancelar"
-document.getElementById('btn-cancelar').addEventListener('click', () => modal.close());
+    mostrarMensajeAdmin("Estado del pedido actualizado.", "success");
+    cargarPedidosAdmin();
 
-// Vista previa al elegir un archivo
-document.getElementById('archivo').addEventListener('change', (e) => {
-    const archivo = e.target.files[0];
-    if (archivo) mostrarPrevia(URL.createObjectURL(archivo));
-});
-
-// Vista previa al escribir una URL
-document.getElementById('url-imagen').addEventListener('change', (e) => {
-    if (e.target.value.trim()) mostrarPrevia(e.target.value.trim());
-});
-
-
-/* ================== EDITAR Y ELIMINAR ================== */
-
-// Un solo oyente para los botones Editar y Eliminar de la tabla
-tabla.addEventListener('click', async (e) => {
-    const botonEditar = e.target.closest('.btn-editar');
-    const botonEliminar = e.target.closest('.btn-eliminar');
-
-    // Clic en "Editar": abrimos el formulario con ese producto
-    if (botonEditar) {
-        abrirFormulario(productos.find(p => p._id === botonEditar.dataset.id));
-    }
-
-    // Clic en "Eliminar"
-    if (botonEliminar) {
-        const p = productos.find(x => x._id === botonEliminar.dataset.id);
-
-        // Pedimos confirmación antes de borrar
-        if (!confirm(`¿Eliminar "${p.nombre}"? Esta acción no se puede deshacer.`)) return;
-
-        try {
-            await api('/productos/' + p._id, { method: 'DELETE', auth: true });
-            mostrarMensaje('Producto eliminado');
-            cargarProductos();                           // recargamos la lista
-        } catch (error) {
-            mostrarMensaje(error.message, 'error');
-        }
-    }
-});
-
-
-/* ================== GUARDAR (CREAR O ACTUALIZAR) ================== */
-
-// Revisa los datos. Devuelve un texto de error, o null si todo está bien.
-function validarProducto(datos, hayFoto) {
-    if (!datos.nombre || !datos.descripcion || !datos.categoria) {
-        return 'Completa nombre, descripción y categoría';
-    }
-    if (!(datos.precio > 0)) {
-        return 'El precio debe ser mayor que 0';
-    }
-    if (!Number.isInteger(datos.stock) || datos.stock < 0) {
-        return 'El stock debe ser un número entero, 0 o mayor';
-    }
-    // Al crear, la foto es obligatoria. Al editar se conserva la anterior.
-    if (!editandoId && !hayFoto) {
-        return 'Agrega una foto (archivo o URL)';
-    }
-    return null;
+  } catch (error) {
+    mostrarMensajeAdmin(error.message, "error");
+  }
 }
-
-// Cuando se envía el formulario
-form.addEventListener('submit', async (e) => {
-    e.preventDefault();                                  // evita recargar la página
-    errorForm.classList.remove('visible');               // limpiamos errores
-
-    // Leemos los campos
-    const datos = {
-        nombre: document.getElementById('nombre').value.trim(),
-        descripcion: document.getElementById('descripcion').value.trim(),
-        precio: parseFloat(document.getElementById('precio').value),
-        stock: parseInt(document.getElementById('stock').value, 10),
-        categoria: document.getElementById('categoria').value.trim()
-    };
-    const archivo = document.getElementById('archivo').files[0];     // foto subida
-    const url = document.getElementById('url-imagen').value.trim();  // foto por URL
-
-    // Validamos
-    const problema = validarProducto(datos, !!archivo || !!url);
-    if (problema) return mostrarError(problema);
-
-    // Armamos lo que se envía:
-    // con archivo usamos FormData (para multer), sin archivo usamos JSON normal
-    let cuerpo;
-    if (archivo) {
-        cuerpo = new FormData();
-        Object.entries(datos).forEach(([clave, valor]) => cuerpo.append(clave, valor));
-        cuerpo.append('imagen', archivo);
-    } else {
-        cuerpo = { ...datos };
-        if (url) cuerpo.imagen = url;                    // sin URL, al editar se conserva la foto
-    }
-
-    btnGuardar.disabled = true;                          // evita doble clic
-    try {
-        if (editandoId) {
-            // Editar: PUT /productos/:id
-            await api('/productos/' + editandoId, { method: 'PUT', body: cuerpo, auth: true });
-            mostrarMensaje('Producto actualizado');
-        } else {
-            // Crear: POST /productos
-            await api('/productos', { method: 'POST', body: cuerpo, auth: true });
-            mostrarMensaje('Producto creado');
-        }
-        modal.close();                                   // cerramos la ventana
-        cargarProductos();                               // recargamos la lista
-    } catch (error) {
-        mostrarError(error.message);
-    } finally {
-        btnGuardar.disabled = false;                     // reactivamos el botón
-    }
-});
-
-
-/* ================== PEDIDOS ================== */
-
-const contenidoPedidos = document.getElementById('contenido-pedidos');   // donde va la tabla
-const ESTADOS = ['pendiente', 'enviado', 'entregado'];                   // estados posibles
-
-// Devuelve el nombre del cliente.
-// El backend puede enviar el usuario completo (populate) o solo su id.
-function nombreCliente(usuario) {
-    if (!usuario) return 'Usuario eliminado';
-    if (typeof usuario === 'object') return usuario.nombre || usuario.email || 'Cliente';
-    return 'Cliente (' + usuario.slice(-6) + ')';
-}
-
-// HTML de una fila de pedido
-function htmlFilaPedido(p) {
-    // Una opción por cada estado, marcando el actual
-    const opciones = ESTADOS.map(est =>
-        `<option value="${est}" ${est === p.estado ? 'selected' : ''}>${est}</option>`
-    ).join('');
-
-    // Lista de productos, uno por línea
-    const productosPedido = p.items
-        .map(i => `${esc(i.nombre)} x${i.cantidad}`)
-        .join('<br>');
-
-    return `
-        <tr>
-            <td>${formatoFecha(p.fecha)}</td>
-            <td>${esc(nombreCliente(p.usuario))}</td>
-            <td>${productosPedido}</td>
-            <td>${formatoPrecio(p.total)}</td>
-            <td>
-                <select class="select-estado" data-id="${p._id}"
-                        data-actual="${esc(p.estado)}">${opciones}</select>
-            </td>
-        </tr>`;
-}
-
-// Pide todos los pedidos al backend y los dibuja
-async function cargarPedidos() {
-    try {
-        const pedidos = await api('/pedidos', { auth: true });
-
-        // Si no hay pedidos, mostramos un aviso
-        if (pedidos.length === 0) {
-            contenidoPedidos.innerHTML = '<p class="vacio">Todavía no hay pedidos.</p>';
-            return;
-        }
-
-        // Ordenamos: los más recientes primero
-        pedidos.sort((a, b) => new Date(b.fecha) - new Date(a.fecha));
-
-        contenidoPedidos.innerHTML = `
-            <div class="tabla-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Fecha</th><th>Cliente</th><th>Productos</th>
-                            <th>Total</th><th>Estado</th>
-                        </tr>
-                    </thead>
-                    <tbody>${pedidos.map(htmlFilaPedido).join('')}</tbody>
-                </table>
-            </div>`;
-    } catch (error) {
-        contenidoPedidos.innerHTML = `<p class="vacio">${esc(error.message)}</p>`;
-    }
-}
-
-// Cuando el admin cambia el estado de un pedido
-contenidoPedidos.addEventListener('change', async (e) => {
-    const select = e.target.closest('.select-estado');
-    if (!select) return;                                 // solo nos importan los selects de estado
-
-    select.disabled = true;                              // evita cambios mientras se guarda
-    try {
-        // PUT /pedidos/:id/estado
-        await api(`/pedidos/${select.dataset.id}/estado`, {
-            method: 'PUT',
-            body: { estado: select.value },
-            auth: true
-        });
-        select.dataset.actual = select.value;            // recordamos el nuevo estado
-        mostrarMensaje('Estado actualizado a ' + select.value);
-    } catch (error) {
-        select.value = select.dataset.actual;            // si falló, volvemos al estado anterior
-        mostrarMensaje(error.message, 'error');
-    } finally {
-        select.disabled = false;
-    }
-});
-
-// Al abrir la pestaña "Pedidos", recargamos la lista
-document.querySelector('[data-panel="panel-pedidos"]')
-    .addEventListener('click', cargarPedidos);
-
-
-/* ================== INICIO ================== */
-
-// Solo cargamos los productos si de verdad es un administrador
-if (esAdmin) cargarProductos();

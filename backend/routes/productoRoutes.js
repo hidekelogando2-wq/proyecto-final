@@ -1,4 +1,3 @@
-
 const express = require('express');
 const router = express.Router();
 
@@ -10,22 +9,21 @@ const {
     eliminarProducto
 } = require('../controllers/productoController');
 
-const {
-    verificarToken,
-    verificarAdmin
-} = require('../middlewares/authMiddleware');
+const { verificarToken, verificarAdmin } = require('../middlewares/authMiddleware');
 
-// Rutas públicas
+// Obtener todos los productos
 router.get('/', obtenerProductos);
+
+// Obtener un producto por ID
 router.get('/:id', obtenerProducto);
 
-// Rutas exclusivas para administradores
+// Crear un producto (solo administrador)
 router.post('/', verificarToken, verificarAdmin, crearProducto);
+
+// Actualizar un producto (solo administrador)
 router.put('/:id', verificarToken, verificarAdmin, actualizarProducto);
+
+// Eliminar un producto (solo administrador)
 router.delete('/:id', verificarToken, verificarAdmin, eliminarProducto);
 
 module.exports = router;
-<<<<<<< HEAD
-=======
-
->>>>>>> 961493d (Actualizacion del proyecto)

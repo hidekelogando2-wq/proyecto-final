@@ -1,25 +1,29 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>PideTech - Producto</title>
-    <link rel="stylesheet" href="css/styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Producto | PideTech</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/producto.js" defer></script>
 </head>
 <body>
-    <main class="contenedor">
-        <!-- Enlace para regresar al catálogo -->
-        <p class="volver"><a href="index.html">&larr; Volver al catálogo</a></p>
+  <header class="header">
+    <a class="logo" href="index.html">Pide<span>Tech</span></a>
+    <nav>
+      <a href="index.html">Inicio</a>
+      <a href="carrito.html">Carrito</a>
+      <a href="login.html">Mi cuenta</a>
+    </nav>
+  </header>
 
-        <!-- Contenedor para mostrar los detalles del producto -->
-        <div id="contenido"></div>
-    </main>
-
-    <script src="js/config.js"></script>
-    <script src="js/auth.js"></script>
-    <script src="js/api.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/carrito.js"></script>
-    <script src="js/producto.js"></script>
+  <main class="section">
+    <a href="index.html" class="back-link">← Volver al catálogo</a>
+    <div id="detalleProducto" class="product-detail">
+      <p>Cargando producto...</p>
+    </div>
+    <p id="productoMessage" class="message"></p>
+  </main>
 </body>
 </html>

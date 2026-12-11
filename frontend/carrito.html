@@ -1,24 +1,35 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>PideTech - Carrito</title>
-    <link rel="stylesheet" href="css/styles.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mi carrito | PideTech</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="js/api.js" defer></script>
+  <script src="js/carrito.js" defer></script>
 </head>
 <body>
-    <main class="contenedor">
-        <h1>Tu carrito</h1>
+  <header class="header">
+    <a class="logo" href="index.html">Pide<span>Tech</span></a>
+    <nav><a href="index.html">Seguir comprando</a><a href="login.html">Mi cuenta</a></nav>
+  </header>
 
-        <!-- Contenedor para mostrar los productos del carrito -->
-        <div id="contenido"></div>
-    </main>
-
-    <script src="js/config.js"></script>
-    <script src="js/auth.js"></script>
-    <script src="js/api.js"></script>
-    <script src="js/ui.js"></script>
-    <script src="js/carrito.js"></script>
-    <script src="js/carrito-pagina.js"></script>
+  <main class="section">
+    <span class="eyebrow">TUS COMPRAS</span>
+    <h1>Mi carrito</h1>
+    <div class="cart-layout">
+      <div id="cartItems" class="cart-items">
+        <p>Cargando carrito...</p>
+      </div>
+      <aside class="cart-summary">
+        <h2>Resumen</h2>
+        <div class="summary-line"><span>Subtotal</span><strong id="cartSubtotal">RD$ 0.00</strong></div>
+        <div class="summary-line"><span>Envío</span><strong>Gratis</strong></div>
+        <div class="summary-total"><span>Total</span><strong id="cartTotal">RD$ 0.00</strong></div>
+        <button id="checkoutBtn" class="btn full">Realizar pedido</button>
+        <p id="cartMessage" class="message"></p>
+      </aside>
+    </div>
+  </main>
 </body>
 </html>
